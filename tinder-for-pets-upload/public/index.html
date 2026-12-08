@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PawMatch — Tinder for Pets (DBMS Project)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">🐾</span>
+      <div>
+        <h1>PawMatch <span class="tag">Tinder for Pets</span></h1>
+        <p class="subtitle">Pet Matching &amp; Adoption Relational DBMS (MySQL 8.0)</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div id="db-status" class="status-pill status-checking">Checking MySQL...</div>
+    </div>
+  </header>
+
+  <section class="stats-bar" id="stats-bar">
+    <div class="stat-card"><span class="stat-label">Available Pets</span><strong id="stat-available">-</strong></div>
+    <div class="stat-card"><span class="stat-label">Total Matches</span><strong id="stat-matches">-</strong></div>
+    <div class="stat-card"><span class="stat-label">Pending Apps</span><strong id="stat-pending">-</strong></div>
+    <div class="stat-card"><span class="stat-label">Adoptions</span><strong id="stat-adoptions">-</strong></div>
+    <div class="stat-card"><span class="stat-label">Avg Review</span><strong id="stat-rating">-</strong></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="discover">Discover &amp; Swipe</button>
+    <button class="tab-btn" data-tab="matches">Matches &amp; Applications</button>
+    <button class="tab-btn" data-tab="pets">Pets &amp; Medical CRUD</button>
+    <button class="tab-btn" data-tab="people">Adopters &amp; Shelters</button>
+    <button class="tab-btn" data-tab="adoptions">Adoptions &amp; Reviews</button>
+    <button class="tab-btn" data-tab="sql">SQL Query Lab (Viva)</button>
+  </nav>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- TAB 1: DISCOVER & SWIPE -->
+    <section id="tab-discover" class="tab-panel active">
+      <div class="toolbar">
+        <label>
+          Active Adopter:
+          <select id="active-user-select"></select>
+        </label>
+        <label>
+          Species:
+          <select id="discover-species">
+            <option value="All">All Species</option>
+            <option value="Dog">Dog</option>
+            <option value="Cat">Cat</option>
+            <option value="Rabbit">Rabbit</option>
+            <option value="Bird">Bird</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>
+          Size:
+          <select id="discover-size">
+            <option value="All">All Sizes</option>
+            <option value="Small">Small</option>
+            <option value="Medium">Medium</option>
+            <option value="Large">Large</option>
+          </select>
+        </label>
+        <button class="btn btn-secondary" id="reset-passes-btn">Reset Passed Pets</button>
+      </div>
+
+      <div id="swipe-deck-wrapper" class="swipe-wrapper">
+        <div id="swipe-card" class="pet-swipe-card"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MATCHES & APPLICATIONS -->
+    <section id="tab-matches" class="tab-panel">
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Active Matches</h2>
+            <select id="matches-user-filter">
+              <option value="">All Adopters</option>
+            </select>
+          </div>
+          <div id="matches-list" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Adoption Applications</h2>
+            <span class="hint">Approve runs a 4-table ACID MySQL Transaction</span>
+          </div>
+          <div id="applications-list" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PETS & MEDICAL CRUD -->
+    <section id="tab-pets" class="tab-panel">
+      <div class="split-grid-left-form">
+        <div class="card">
+          <h2 id="pet-form-title">Add New Pet &amp; Medical Profile</h2>
+          <form id="pet-form" class="form-grid">
+            <input type="hidden" id="pet-edit-id" />
+            <label>Pet Name *<input type="text" id="pet-name" required /></label>
+            <label>Shelter / Owner *<select id="pet-shelter" required></select></label>
+            <label>Breed *<select id="pet-breed" required></select></label>
+            <label>Age (months) *<input type="number" id="pet-age" min="0" max="360" value="12" required /></label>
+            <label>Gender *
+              <select id="pet-gender">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </label>
+            <label>Color *<input type="text" id="pet-color" value="Brown" required /></label>
+            <label>Weight (kg) *<input type="number" id="pet-weight" step="0.1" min="0.1" value="10" required /></label>
+            <label>Adoption Fee (₹) *<input type="number" id="pet-fee" step="50" min="0" value="1500" required /></label>
+            <label>Status
+              <select id="pet-status">
+                <option value="Available">Available</option>
+                <option value="Pending">Pending</option>
+                <option value="Adopted">Adopted</option>
+              </select>
+            </label>
+            <label>Vet Name<input type="text" id="pet-vet" placeholder="Dr. R. Subramanian" /></label>
+            <label>Last Checkup<input type="date" id="pet-checkup" /></label>
+            <label>Special Needs<input type="text" id="pet-special" placeholder="Optional" /></label>
+            <label class="full-row">Description<textarea id="pet-desc" rows="2" placeholder="Personality and habits..."></textarea></label>
+            <label class="full-row">Health Notes<textarea id="pet-health" rows="2" placeholder="Vaccination and checkup summary..."></textarea></label>
+            <div class="checkbox-row full-row">
+              <label><input type="checkbox" id="pet-kids" checked /> Good with kids</label>
+              <label><input type="checkbox" id="pet-other-pets" checked /> Good with pets</label>
+              <label><input type="checkbox" id="pet-vaccinated" checked /> Vaccinated</label>
+              <label><input type="checkbox" id="pet-neutered" /> Neutered/Spayed</label>
+              <label><input type="checkbox" id="pet-microchipped" /> Microchipped</label>
+            </div>
+            <div class="form-actions full-row">
+              <button type="submit" class="btn btn-primary" id="pet-submit-btn">Save Pet</button>
+              <button type="button" class="btn btn-secondary hidden" id="pet-cancel-btn">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>All Pets &amp; Medical Records</h2>
+            <div class="filter-inline">
+              <input type="text" id="pets-search" placeholder="Search name, breed, city..." />
+              <select id="pets-filter-species">
+                <option value="All">All Species</option>
+                <option value="Dog">Dog</option>
+                <option value="Cat">Cat</option>
+                <option value="Rabbit">Rabbit</option>
+                <option value="Bird">Bird</option>
+              </select>
+              <select id="pets-filter-status">
+                <option value="All">All Statuses</option>
+                <option value="Available">Available</option>
+                <option value="Pending">Pending</option>
+                <option value="Adopted">Adopted</option>
+              </select>
+            </div>
+          </div>
+          <div id="pets-table-wrap" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADOPTERS & SHELTERS -->
+    <section id="tab-people" class="tab-panel">
+      <div class="split-grid">
+        <div class="card">
+          <h2>Register Adopter (User)</h2>
+          <form id="user-form" class="form-grid">
+            <label>Full Name *<input type="text" id="user-name" required /></label>
+            <label>Email *<input type="email" id="user-email" required /></label>
+            <label>Phone *<input type="text" id="user-phone" required /></label>
+            <label>City *<input type="text" id="user-city" required /></label>
+            <label>State *<input type="text" id="user-state" required /></label>
+            <label>Home Type
+              <select id="user-home">
+                <option value="Apartment">Apartment</option>
+                <option value="House">House</option>
+                <option value="Farm">Farm</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+            <label>Experience
+              <select id="user-exp">
+                <option value="First-Time">First-Time</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Experienced">Experienced</option>
+              </select>
+            </label>
+            <label>Preferred Species
+              <select id="user-pref">
+                <option value="Any">Any</option>
+                <option value="Dog">Dog</option>
+                <option value="Cat">Cat</option>
+                <option value="Rabbit">Rabbit</option>
+                <option value="Bird">Bird</option>
+              </select>
+            </label>
+            <label class="full-row"><input type="checkbox" id="user-yard" /> Has Yard</label>
+            <label class="full-row">Bio<textarea id="user-bio" rows="2"></textarea></label>
+            <button type="submit" class="btn btn-primary full-row">Add Adopter</button>
+          </form>
+          <h3 class="mt">Registered Adopters</h3>
+          <div id="users-table-wrap" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <h2>Register Shelter / Owner</h2>
+          <form id="shelter-form" class="form-grid">
+            <label>Shelter / Owner Name *<input type="text" id="shelter-name" required /></label>
+            <label>Type
+              <select id="shelter-type">
+                <option value="Shelter">Shelter</option>
+                <option value="Rescue">Rescue</option>
+                <option value="Foster">Foster</option>
+                <option value="Individual Owner">Individual Owner</option>
+              </select>
+            </label>
+            <label>Contact Person *<input type="text" id="shelter-contact" required /></label>
+            <label>Email *<input type="email" id="shelter-email" required /></label>
+            <label>Phone *<input type="text" id="shelter-phone" required /></label>
+            <label>City *<input type="text" id="shelter-city" required /></label>
+            <label>State *<input type="text" id="shelter-state" required /></label>
+            <label class="checkbox-inline"><input type="checkbox" id="shelter-verified" checked /> Verified</label>
+            <button type="submit" class="btn btn-primary full-row">Add Shelter</button>
+          </form>
+          <h3 class="mt">Registered Shelters &amp; Owners</h3>
+          <div id="shelters-table-wrap" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ADOPTIONS & REVIEWS -->
+    <section id="tab-adoptions" class="tab-panel">
+      <div class="card">
+        <h2>Completed Adoptions &amp; Post-Adoption Reviews</h2>
+        <div id="adoptions-table-wrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SQL QUERY LAB -->
+    <section id="tab-sql" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>DBMS SQL Query Explorer (Live MySQL Output)</h2>
+            <p class="hint">Select any assignment query (SELECT, JOIN, GROUP BY, HAVING, Subquery) and execute it live against MySQL.</p>
+          </div>
+          <div class="filter-inline">
+            <select id="sql-query-select"></select>
+            <button class="btn btn-primary" id="run-sql-btn">Run SQL Query</button>
+          </div>
+        </div>
+        <pre id="sql-preview" class="sql-box"></pre>
+        <div id="sql-meta" class="hint mt"></div>
+        <div id="sql-result-wrap" class="table-wrap mt"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for Applying / Reviewing -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
